@@ -1,0 +1,16 @@
+{
+ "provenance": {"compiler": "11.4.0", "cpu": "Intel(R) Xeon(R) 6975P-C", "threads_used": 1, "decode_rounds": 9},
+ "decode": [
+  {"quant": "f32", "weights_mb": 93.1, "tokens": 255, "ms_per_token": 3.86, "tokens_per_sec": 259.3, "tps_min": 198.4, "tps_max": 335.3},
+  {"quant": "q8", "weights_mb": 51.5, "tokens": 255, "ms_per_token": 3.89, "tokens_per_sec": 257.3, "tps_min": 239.3, "tps_max": 287.8},
+  {"quant": "q4", "weights_mb": 44.2, "tokens": 255, "ms_per_token": 2.76, "tokens_per_sec": 362.5, "tps_min": 328.2, "tps_max": 369.0}
+ ],
+ "context": [
+  {"context": 8, "cached_ms": 3.495, "no_cache_ms": 28.46, "ratio": 8.1, "reps_cached": 9, "reps_no_cache": 5, "kv_cache_kb": 122},
+  {"context": 16, "cached_ms": 4.182, "no_cache_ms": 73.30, "ratio": 17.5, "reps_cached": 9, "reps_no_cache": 5, "kv_cache_kb": 230},
+  {"context": 32, "cached_ms": 3.637, "no_cache_ms": 127.69, "ratio": 35.1, "reps_cached": 9, "reps_no_cache": 5, "kv_cache_kb": 446},
+  {"context": 64, "cached_ms": 3.758, "no_cache_ms": 242.05, "ratio": 64.4, "reps_cached": 9, "reps_no_cache": 5, "kv_cache_kb": 878},
+  {"context": 128, "cached_ms": 3.140, "no_cache_ms": 498.76, "ratio": 158.9, "reps_cached": 9, "reps_no_cache": 5, "kv_cache_kb": 1742},
+  {"context": 255, "cached_ms": 3.690, "no_cache_ms": 790.44, "ratio": 214.2, "reps_cached": 9, "reps_no_cache": 5, "kv_cache_kb": 3456}
+ ]
+}

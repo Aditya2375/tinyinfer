@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tinyinfer: a small language model, run from scratch in C++</title>
+<meta name="description" content="A Llama-style inference engine in C++17 with a KV cache and int8 and int4 weights. Greedy output matches Karpathy's run.c. Numbers on this page come from files in the repository.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23f1ece0%27/%3E%3Crect x=%273%27 y=%2710%27 width=%2710%27 height=%273%27 fill=%27%23d2381c%27/%3E%3Crect x=%273%27 y=%273%27 width=%277%27 height=%272%27 fill=%27%2314130f%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#race">Skip to the demo</a>
+<header class="top"><a class="mark" href="#top">tinyinfer</a>
+  <nav aria-label="Sections"><a href="#race">Race</a><a href="#cache">KV cache</a><a href="#quant">Quantisation</a><a href="#proof">Proof</a><a class="gh" href="https://github.com/Aditya2375/tinyinfer">GitHub</a></nav></header>
+<main id="top">
+<section class="hero">
+  <div class="hero-text">
+    <p class="kicker">C++17 &middot; no dependencies &middot; MIT</p>
+    <h1>A language model, read one token at a time.</h1>
+    <p class="lede">tinyinfer loads a 15 million parameter Llama-style model and writes short stories with it. The attention loop, the KV cache and the int8 and int4 weight kernels are in one header file. For the same prompt, greedy output is identical to Andrej Karpathy's reference <code>run.c</code>.</p>
+    <dl class="ledger" id="ledger" aria-label="Measured results"></dl>
+  </div>
+  <figure class="stream" aria-label="A recorded generation from the engine">
+    <figcaption><span>recorded run, fp32</span><span id="hs-meta">&nbsp;</span></figcaption>
+    <p id="hero-stream" class="tk" aria-hidden="true"></p>
+    <p class="sr" id="hero-text"></p>
+  </figure>
+</section>
+
+<section id="race">
+  <h2><span>01</span> Three weight formats, one prompt</h2>
+  <p class="sub">The same weights stored three ways, decoded greedily. Each lane replays a recorded run of the C++ engine, token by token, at the speed that run produced them. A token that differs from the fp32 lane at the same position is underlined. After the first difference the stories drift apart.</p>
+  <div class="bar">
+    <div id="prompts" class="chips" role="group" aria-label="Prompt"></div>
+    <div class="ctl"><button id="go" type="button">Run</button><button id="pause" type="button" disabled>Pause</button>
+      <label>speed <select id="speed"><option value="1">1&times;</option><option value="3" selected>3&times;</option><option value="10">10&times;</option></select></label></div>
+  </div>
+  <div class="lanes" id="lanes" role="group" aria-label="Three generations side by side"></div>
+  <p class="sr" id="race-status" role="status" aria-live="polite"></p>
+</section>
+
+<section id="cache">
+  <h2><span>02</span> What the KV cache buys</h2>
+  <p class="sub">Attention needs the keys and values of every earlier token. Without a cache the engine recomputes them for the whole prefix at every step, so each new token costs more than the last. With a cache it computes one new row. Both paths give bit-identical logits; the tests check that.</p>
+  <div class="cachebox">
+    <div class="chartwrap"><canvas id="chart" role="img" aria-label="Chart of milliseconds per token against context length, with and without a cache"></canvas></div>
+    <div class="cside">
+      <label for="c-r">Context length <b id="c-n">64</b> tokens</label>
+      <input id="c-r" type="range" min="0" max="5" value="3" step="1">
+      <dl>
+        <div><dt id="c-a">-</dt><dd>time per token, with cache</dd></div>
+        <div><dt id="c-b">-</dt><dd>time per token, recomputing the prefix</dd></div>
+        <div><dt id="c-x">-</dt><dd>ratio of the two times</dd></div>
+        <div><dt id="c-kv">-</dt><dd>cache size at this length</dd></div>
+      </dl>
+    </div>
+  </div>
+  <details class="alt"><summary>Show the chart as a table</summary><div class="tblwrap"><table id="ct"></table></div></details>
+  <p class="note" id="c-note"></p>
+</section>
+
+<section id="quant">
+  <h2><span>03</span> What quantisation costs</h2>
+  <p class="sub" id="q-sub"></p>
+  <div class="tblwrap"><table id="qt"></table></div>
+  <div class="cols">
+    <div><h3>How it works</h3><p>Weights are stored as integers with one fp32 scale for every 32 of them. Activations are quantised to int8 on the fly, so the inner loop is an integer dot product. Int4 packs two weights per byte. The embedding table stays fp32 in every format, which is why int4 is 2.1&times; smaller and not 8&times;.</p></div>
+    <div><h3>Read this before trusting the table</h3><p id="q-note"></p></div>
+  </div>
+</section>
+
+<section id="proof">
+  <h2><span>04</span> Proof</h2>
+  <div class="cols three">
+    <div><h3>Same output as the reference</h3><p>Three prompts, 200 greedy steps each, compared with the output of Karpathy's <code>run.c</code> (llama2.c commit 350e04f) from the same checkpoint. Identical. Those outputs are stored in <code>tests/golden</code>.</p></div>
+    <div><h3>Broken on purpose</h3><p><code>tools/mutate.py</code> makes 20 deliberate mistakes, one at a time: RoPE turning the wrong way, a missing attention scale, int4 offsets, overlapping cache layers, a tokenizer that never merges, a sampler that ignores temperature. The tests must fail for each one.</p></div>
+    <div><h3>Bad files are refused</h3><p>The loader checks every header field against bounds, and the file size against the header (extra trailing bytes are rejected too), before it allocates anything. Corrupt checkpoints and tokenizer files, and out-of-range token ids, are tests that run under AddressSanitizer.</p></div>
+  </div>
+  <h3 class="rules-h">Limits</h3>
+  <ul class="rules" id="limits">
+    <li>It runs one 15M model (stories15M, trained on TinyStories) on one CPU thread. No batching, no GPU, no hand-written SIMD.</li>
+    <li>The model writes simple children's stories. It is small on purpose and is not a chatbot.</li>
+    <li>This page replays recorded runs. It is not the C++ engine running in your browser.</li>
+    <li>Quality numbers use 30 held-out TinyStories stories (6,035 tokens). That is enough to separate int8 from int4, not to rank close results. The story text is not in the repository, so <code>quant.json</code> cannot be regenerated without downloading it (see the README).</li>
+  </ul>
+</section>
+</main>
+<footer><p>tinyinfer &middot; MIT &middot; stories15M weights by Andrej Karpathy (MIT), tokenizer from llama2.c (MIT) &middot; <a href="https://github.com/Aditya2375/tinyinfer">source</a></p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

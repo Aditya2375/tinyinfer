@@ -1,0 +1,9 @@
+{
+  "name": "tinyinfer-page-test",
+  "private": true,
+  "description": "Browser test for the project page. The engine itself has no dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": { "test": "sh tests/run_page.sh" },
+  "devDependencies": { "puppeteer-core": "25.19.0" }
+}

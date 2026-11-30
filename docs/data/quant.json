@@ -1,0 +1,30 @@
+{
+ "stories": 30,
+ "tokens": 6035,
+ "models": [
+  {
+   "quant": "f32",
+   "weights_mb": 93.1,
+   "cross_entropy": 1.1273,
+   "perplexity": 3.087,
+   "top1_agree_with_f32": 1.0,
+   "mean_kl_nats": 0.0
+  },
+  {
+   "quant": "q8",
+   "weights_mb": 51.5,
+   "cross_entropy": 1.1296,
+   "perplexity": 3.094,
+   "top1_agree_with_f32": 0.9864,
+   "mean_kl_nats": 0.000912
+  },
+  {
+   "quant": "q4",
+   "weights_mb": 44.2,
+   "cross_entropy": 1.2684,
+   "perplexity": 3.555,
+   "top1_agree_with_f32": 0.8396,
+   "mean_kl_nats": 0.138576
+  }
+ ]
+}
